@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cập nhật kết quả kiểm soát</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#000;background:#f0f2f5;display:flex;min-height:100vh}
+/* ---- khung trang ---- */
+.side{width:205px;flex:none;background:#fff;border-right:1px solid #e8e8e8}
+.brand{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 22px;font-weight:700;font-size:15px;color:#333}
+.side a{display:flex;align-items:center;justify-content:space-between;height:31px;padding:0 16px 0 22px;color:#555;text-decoration:none;font-size:13.5px}
+.side a:after{content:"";width:5px;height:5px;border:solid #555;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.side a i{width:12px;height:12px;border:1.3px solid #777;border-radius:2px;margin-right:9px;flex:none}
+.side a span{flex:1}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:32px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 36px 0 12px;color:rgba(0,0,0,.65);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.wrap{padding:11px 33px 0 20px;flex:1;display:flex;flex-direction:column;min-height:0}
+/* ---- panel thông tin ---- */
+.panel{background:#fff}
+.panel-h{background:#daeef5;border:1px solid #c5e0ea;height:32px;line-height:30px;padding:0 4px;font-weight:700;color:#404040}
+.info{display:grid;grid-template-columns:1fr 1fr;padding:4px 14px 10px}
+.info div{display:flex;min-height:24.5px;align-items:center}
+.info label{width:164px;flex:none}
+.info textarea{flex:1;height:68px;border:1px solid #c9d7e8;margin:0 16px 0 -6px;resize:none}
+.btn{background:#1f91f3;color:#fff;border:none;border-radius:2px;height:32px;padding:0 10px;font:13px inherit;font-size:13px;cursor:pointer;box-shadow:0 2px 3px rgba(0,0,0,.15)}
+.tools{padding:8px 3px 9px}
+/* ---- lưới ---- */
+.grid{margin-top:12px;border:1px solid #ddd;background:#fff;display:flex;flex-direction:column;min-height:392px}
+.scroll{overflow:auto;flex:1}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+th,td{border-right:1px dotted #ccc;border-bottom:1px dotted #ccc;padding:0 4px;text-align:left;vertical-align:middle;background:#ebeced}
+th{height:32px;font-weight:700;color:#404040;border-bottom:1px solid #dedede;position:sticky;top:0;z-index:2}
+th.req{color:#00f}
+tr.flt td{height:26px;padding:0;position:sticky;top:32px;z-index:2;border-bottom:1px solid #dedede}
+tr.flt input{width:100%;height:25px;border:1px solid #d9d9d9;outline:none;padding:0 4px}
+td{height:26px;line-height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fz{position:sticky;left:0;z-index:3;text-align:center;width:122px}
+th.fz,tr.flt td.fz{z-index:4}
+.act{display:inline-block;width:11px;height:12px;border:1.3px solid #555;border-radius:1px;box-shadow:2px -2px 0 -1px #ebeced,2px -2px 0 0 #555;cursor:pointer}
+tbody tr:hover td{background:#e2f0fb}
+
+/* ==== THIẾT KẾ MỚI: ô "Mô tả chi tiết" ==== */
+td.dcell{white-space:normal;overflow:visible;padding:3px 4px;position:relative}
+.desc{line-height:19px;max-height:57px;                    /* tối đa 3 dòng */
+  white-space:pre-line;word-break:break-word;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;outline:none;border-radius:2px}
+.desc.more{cursor:pointer;padding-right:2px}
+.desc.more:hover{background:#fff}
+/* nhãn báo còn nội dung phía dưới */
+.hint{display:none;position:absolute;right:5px;bottom:4px;font-size:11px;line-height:15px;padding:0 6px;border-radius:8px;background:#1f91f3;color:#fff;pointer-events:none;box-shadow:0 0 0 3px #ebeced}
+.dcell.has-more .hint{display:block}
+tbody tr:hover .hint{box-shadow:0 0 0 3px #e2f0fb}
+/* sau khi bấm: vẫn cao 3 dòng, cuộn lên xuống ngay trong ô */
+.desc.open{display:block;overflow-y:auto;background:#fff;box-shadow:0 0 0 1px #1f91f3,0 0 0 4px rgba(31,145,243,.18);cursor:text;padding:0 4px;overscroll-behavior:contain}
+.dcell.is-open .hint{display:none}
+.desc.open::-webkit-scrollbar{width:8px}
+.desc.open::-webkit-scrollbar-thumb{background:#b5c4d3;border-radius:4px}
+.desc.open::-webkit-scrollbar-track{background:#f1f4f7}
+
+.pager{height:36px;border-top:1px solid #ddd;display:flex;align-items:center;padding:0 6px;gap:14px;color:#333;background:#f5f5f5}
+.pager select,.pager input{height:22px;border:1px solid #bbb;width:34px;text-align:center}
+.pager .r{margin-left:auto}
+.foot{display:flex;justify-content:center;gap:3px;padding:14px 0 0}
+.foot .btn{min-width:78px;padding:0 22px}
+</style>
+</head>
+<body>
+<nav class="side">
+  <div class="brand">FTEL CMS <span style="font-weight:400">☰</span></div>
+  <a><i></i><span>DASHBOARD</span></a><a><i></i><span>KẾ HOẠCH KHUNG</span></a><a><i></i><span>KẾ HOẠCH CHI TIẾT</span></a>
+  <a><i></i><span>KIỂM SOÁT</span></a><a><i></i><span>GIẢI TRÌNH</span></a><a><i></i><span>BÁO CÁO</span></a>
+  <a><i></i><span>XỬ LÍ VI PHẠM</span></a><a><i></i><span>DANH MỤC</span></a><a><i></i><span>QUẢN TRỊ</span></a><a><i></i><span>PHÂN QUYỀN MOBIQC</span></a>
+</nav>
+<div class="main">
+  <div class="top"><span>Trang chủ</span><span>QuynhVTN9@fpt.com</span></div>
+  <div class="wrap">
+    <div class="panel">
+      <div class="panel-h">Thông tin kế hoạch kiểm soát</div>
+      <div class="info">
+        <div><label>Loại kế hoạch</label>Hàng ngày</div><div><label>Kế hoạch khung</label>Hàng ngày PQA 2026-023</div>
+        <div><label>Kế hoạch chi tiết</label>Hàng ngày PQA 2026-023-quynhvtn9-T11</div><div><label>Auditor</label>quynhvtn9@fpt.com</div>
+        <div><label>Thời gian kiểm soát</label>11/2026</div><div><label>Đơn vị cấp 1</label>DSC</div>
+        <div><label>Đơn vị cấp 2</label>DSCSP1</div><div><label>Trạng thái</label>Đang thực hiện</div>
+        <div style="align-self:start"><label>Số NC/OB/OFI/OK</label>3/0/0/1</div><div style="align-items:flex-start"><label style="padding-top:3px">Comment</label><textarea></textarea></div>
+      </div>
+      <div class="tools"><button class="btn">Import file</button> <button class="btn">Export file</button></div>
+    </div>
+
+    <div class="grid">
+      <div class="scroll">
+        <table id="tb"><thead><tr id="hd"></tr><tr class="flt" id="fl"></tr></thead><tbody id="bd"></tbody></table>
+      </div>
+      <div class="pager"><select><option>10</option></select><span>⏮ ◀</span><span>Trang <input value="1"> /1</span><span>▶ ⏭</span><span>⟳</span><span class="r">Hiển thị từ 1 đến 5 trên tổng số 5 bản ghi</span></div>
+    </div>
+    <div class="foot"><button class="btn">Lưu</button><button class="btn">Xóa toàn bộ</button><button class="btn">Hoàn tất PKS</button><button class="btn">Gửi NC chưa GT</button><button class="btn">Quay lại</button></div>
+  </div>
+</div>
+
+<script>
+/* Cột của lưới – theo đúng màn CMS hiện tại (xanh = cột bắt buộc). Chỉ nới cột "Mô tả chi tiết" 200 → 300px */
+const COLS=[['Auditee',200,1],['Đơn vị cấp 2',200],['Loại kiểm soát',200,1],['Loại ghi nhận',200,1],['Mô tả chi tiết',300],
+ ['Nghiệp vụ',200,1],['Hoạt động',200,1],['Checkpoint',200,1],['Nhóm lỗi',200,1],['Lỗi',200,1],['Phần tử lỗi',300,1],
+ ['Số lượng mẫu kiểm soát',200,1],['XLVP (VNĐ)',200],['Lãng phí (VNĐ)',200,1],['Thiệt hại (VNĐ)',200],['Tổng tiền xử lý',200],
+ ['Attach file',200],['Hướng dẫn kiểm soát',200],['Số lượng phần tử lỗi',200],['Mức độ lỗi',200,1],['Loại tác động',200,1],['Auditor',200],['Nguồn ghi nhận',150]];
+const DESC=4;
+
+/* DỮ LIỆU MẪU cho ô Mô tả chi tiết: nội dung Ghi chú do MobiQC ghép từ popup "KS dịch vụ" (giá trị điền thử) */
+const NOTE_DV=`KS TKM.
+Tư vấn bán hàng:
+- Thông tin khách hàng: Đúng
+- Tư vấn bán hàng: Sai (KH hỏi về cam kết 12 tháng)
+- Thu tiền: 220K, KH tự tt trả trước
+Đánh giá chất lượng dịch vụ sau TK/BT:
+- Mô hình nhà KH: nhà cấp 4, modem đặt phòng khách, KH sd 5 tbi
+- Lắp đặt thiết bị đầu cuối: AP (KH yêu cầu)
+- Vùng phủ: Đảm bảo
+- Tốc độ gói cước: 298 Mbps OK
+- Công suất thu: -18.5 dBm
+Hi FPT: Đã cài, đã hướng dẫn
+Vật tư sử dụng: modem G-97RG6M, cáp 2 core: 45m, fc: 2, nguồn 12V-1.5A
+Kỹ thuật thi công: OK
+Lỗi NC ghi nhận: không ghi nhận
+Mô tả khác: KH hẹn kiểm tra lại sau 1 tuần`;
+
+/* DỮ LIỆU MẪU: nội dung Ghi chú do MobiQC ghép từ popup "KS đài trạm (POP)" (giá trị điền thử) */
+const NOTE_POP=`KS đài trạm (POP)
+KS POP: HNIP01201.
+- Tình trạng POP: KĐ (lỗi cửa POP hỏng khóa)
+- Nguồn: Đạt – SL nguồn 2, điện áp 53.5, tải 18, rec 4
+- Accu/Pin: Đạt – nội trở 5.2; so sánh 1 năm / test 360: giảm 10%
+- Điện trở đất: Đạt – đo được 1.8 Ω (INF cập nhật 11/2026)
+- Điều hòa/Quạt: Đạt
+- Đấu nối điện: Đúng
+- CB/Rơ le/Cầu dao/CLS: Đạt
+- Nhãn dây nhảy, thiết bị: Đủ
+- Hồ sơ POP: Đủ
+Lỗi NC ghi nhận: không ghi nhận
+Mô tả khác: POP nằm trong khuôn viên trường học, cần báo trước bảo vệ`;
+
+const LOI='Vô ý hoặc cố ý để xảy ra sự cố gây lỗi hệ thống, lỗi thiết bị trên diện rộng ảnh hưởng nhiều đến khách hàng và hệ thống mạng';
+const VH='Vận hành hệ thống';
+const ROWS=[
+ ['haint4@fpt.com','FTQTTMN','Dịch vụ','NC','',VH,VH,VH,'Hệ thống',LOI,'TEST QUYNHVTN9','1','100,000','0','0','100,000','','','1','Mức 1','Dịch vụ khách hàng','quynhvtn9@fpt.com',''],
+ ['quynhvtn9@fpt.com','DSCSP1','Dịch vụ','OK',NOTE_DV,'FAD','Quản lý thời gian làm việc','Sử dụng thời gian làm việc đúng nhiệm vụ được phân công','','','DNABF7790','1','0','0','0','0','','','1','','','quynhvtn9@fpt.com','MobiQC'],
+ ['haint4@fpt.com','FTQTTMN','Dịch vụ','NC','',VH,VH,VH,'Hệ thống',LOI,'TEST QUYNHVTN9','1','100,000','0','0','100,000','','','1','Mức 1','Dịch vụ khách hàng','quynhvtn9@fpt.com','CMS'],
+ ['quynhvtn9@fpt.com','DSCSP1','Dịch vụ','NC','test luồng tổng hợp kết luận lỗi tư mail về cms',VH,VH,VH,'Hệ thống',LOI,'TEST QUYNHVTN9','1','0','0','0','0','','','1','Mức 1','Dịch vụ khách hàng','quynhvtn9@fpt.com','CMS'],
+ /* Dòng mẫu thêm để minh hoạ loại Hạ tầng – lấy theo màn MobiQC "KS Hạ Tầng" (SOCHT2, FAD, OK); ô chưa có dữ liệu để trống */
+ ['','SOCHT2','Hạ tầng','OK',NOTE_POP,'FAD','','','','','','','','','','','','','','','','quynhvtn9@fpt.com','MobiQC']
+];
+
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.getElementById('tb').style.width=(122+COLS.reduce((t,c)=>t+c[1],0))+'px';
+document.getElementById('tb').insertAdjacentHTML('afterbegin','<colgroup><col style="width:122px">'+COLS.map(c=>`<col style="width:${c[1]}px">`).join('')+'</colgroup>');
+document.getElementById('hd').innerHTML='<th class="fz">Hành động</th>'+COLS.map(c=>`<th class="${c[2]?'req':''}" style="width:${c[1]}px">${c[0]}</th>`).join('');
+document.getElementById('fl').innerHTML='<td class="fz"><input></td>'+COLS.map(()=>'<td><input></td>').join('');
+document.getElementById('bd').innerHTML=ROWS.map(r=>'<tr><td class="fz"><span class="act" title="Sửa"></span></td>'+r.map((v,i)=>
+  i===DESC?`<td class="dcell"><div class="desc">${esc(v)}</div><span class="hint"></span></td>`:`<td title="${esc(v)}">${esc(v)}</td>`).join('')+'</tr>').join('');
+
+/* ---- Ô Mô tả chi tiết: tối đa 3 dòng; nội dung dài hơn thì bấm vào ô để cuộn lên/xuống ---- */
+const LH=19;
+function markOverflow(){document.querySelectorAll('.desc').forEach(d=>{
+  if(d.classList.contains('open'))return;
+  const more=d.scrollHeight>d.clientHeight+1, cell=d.parentElement;
+  d.classList.toggle('more',more);cell.classList.toggle('has-more',more);
+  if(more){d.tabIndex=0;d.title='Bấm để cuộn xem toàn bộ nội dung';
+    cell.querySelector('.hint').textContent='+'+(Math.round(d.scrollHeight/LH)-3)+' dòng ▾';}
+  else{d.removeAttribute('tabindex');d.removeAttribute('title')}})}
+function openDesc(d){if(!d.classList.contains('more')||d.classList.contains('open'))return;
+  closeAll();d.classList.add('open');d.parentElement.classList.add('is-open');d.removeAttribute('title');d.focus({preventScroll:true})}
+function closeAll(){document.querySelectorAll('.desc.open').forEach(d=>{d.scrollTop=0;d.classList.remove('open');d.parentElement.classList.remove('is-open');d.title='Bấm để cuộn xem toàn bộ nội dung'})}
+document.addEventListener('click',e=>{const d=e.target.closest('.desc');if(d&&d.classList.contains('more'))openDesc(d);else closeAll()});
+document.addEventListener('keydown',e=>{const d=document.activeElement;
+  if(e.key==='Escape'){closeAll();return}
+  if(!d||!d.classList||!d.classList.contains('desc'))return;
+  if(!d.classList.contains('open')){if(e.key==='Enter'||e.key===' '){e.preventDefault();openDesc(d)}return}
+  const step={ArrowDown:LH,ArrowUp:-LH,PageDown:LH*3,PageUp:-LH*3}[e.key];
+  if(step){e.preventDefault();d.scrollTop+=step}
+  if(e.key==='Home'){e.preventDefault();d.scrollTop=0} if(e.key==='End'){e.preventDefault();d.scrollTop=d.scrollHeight}});
+window.addEventListener('resize',markOverflow);markOverflow();
+</script>
+</body>
+</html>
